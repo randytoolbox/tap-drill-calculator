@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1f35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tap Drill">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Tap Drill Calculator</title>
+</head>
+<body>
+<header class="top"><h1>Tap Drill Calculator</h1></header>
+<main id="main">
+  <section id="tab-chart" class="tab"></section>
+  <section id="tab-calc" class="tab" hidden></section>
+  <section id="tab-pipe" class="tab" hidden></section>
+  <section id="tab-about" class="tab" hidden></section>
+  <footer class="foot">
+    <p><b>Verify against your tap maker's chart.</b> Drills cut slightly oversize, so real % runs a little lower.</p>
+    <p>Cut: % = TPI x (D - drill) / 0.01299; metric % = 76.98 x (D - drill) / P. Roll/form: % = TPI x (D - drill) / 0.0068; metric % = 147.06 x (D - drill) / P.
+       Sources: Tapmatic, Guhring, OSG, Jarvis, Besly (CTE), Balax, FWB - details on the <a href="#about" data-go="about">About</a> tab.</p>
+  </footer>
+</main>
+<nav class="tabs" id="tabs">
+  <button data-tab="chart" class="on">Drill chart</button>
+  <button data-tab="calc">Calculator</button>
+  <button data-tab="pipe">Pipe</button>
+  <button data-tab="about">About</button>
+</nav>
+<script src="data.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
