@@ -271,6 +271,48 @@ check('cut 70% -> ok', C.rangeInfo('cut', 70).level === 'ok'); check('cut 50% ->
 }
 
 
+
+/* 12. Plain-language defaults: CUT TAP ~75%, ROLL / FORM TAP ~65%; roll hole always larger */
+{
+  check('CUT TAP label', C.LABEL_CUT === 'CUT TAP drill');
+  check('ROLL / FORM TAP label', C.LABEL_ROLL === 'ROLL / FORM TAP drill');
+  const appSrc = fs.readFileSync(path.join(appDir, 'app.js'), 'utf8');
+  const htmlSrc = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
+  check('app shows CUT TAP drill label', appSrc.indexOf('C.LABEL_CUT') >= 0 && appSrc.indexOf('CUT TAP drill') < 0 ? true : (appSrc.indexOf('LABEL_CUT') >= 0));
+  check('app shows ROLL label constant', appSrc.indexOf('LABEL_ROLL') >= 0);
+  check('explainer warns not to use a cut-tap drill with a roll tap', /cut-tap drill with a roll tap/i.test(C.EXPLAINER) && appSrc.indexOf('EXPLAINER') >= 0);
+  check('defaults are 75% cut and 65% roll', C.DEFAULT_CUT_PCT === 75 && C.DEFAULT_ROLL_PCT === 65);
+  const all = D.INCH_THREADS.concat(D.METRIC_THREADS);
+  let n = 0, bad = 0;
+  all.forEach(th => {
+    const p = C.defaultPair(th);
+    n++;
+    check('labels on pair for ' + th.name, p.cut.label === C.LABEL_CUT && p.roll.label === C.LABEL_ROLL);
+    if (!(p.roll.theo > p.cut.theo)) { bad++; check('roll drill > cut drill for ' + th.name, false, p.cut.theo + ' vs ' + p.roll.theo); }
+  });
+  check('roll drill > cut drill for every thread (' + n + ')', bad === 0);
+  const q20 = C.pairAnswers(find('1/4-20 UNC'), D.DRILLS);
+  check('1/4-20 cut 75% theoretical ~0.2013', near(q20.cut.theo, 0.2013, 0.0002));
+  check('1/4-20 roll 65% theoretical ~0.2279', near(q20.roll.theo, 0.2279, 0.0002));
+  check('1/4-20 cut closest is #7', q20.cut.closest && q20.cut.closest.name === '#7');
+  check('1/4-20 roll closest is #1', q20.roll.closest && q20.roll.closest.name === '#1');
+  const z = C.pairAnswers(find('#0-80 UNF'), D.DRILLS);
+  check('#0-80 cut closest is 3/64 (inch preferred over 1.2 mm)', z.cut.closest && z.cut.closest.name === '3/64"');
+  const f1 = C.findThreads('1/4-20', D.INCH_THREADS);
+  check('lookup 1/4-20 finds 1/4-20 UNC', f1.length === 1 && f1[0].name === '1/4-20 UNC');
+  const fm = C.findThreads('M6 x 1', D.METRIC_THREADS);
+  check('lookup M6 x 1 is exact', fm.length === 1 && fm[0].name === 'M6 x 1');
+  const fm6 = C.findThreads('M6', D.METRIC_THREADS);
+  check('lookup M6 finds more than one pitch', fm6.length >= 2 && fm6.every(x => x.D === 6));
+  // Recommendation is present, tasteful, no personal contact details
+  const aboutHas = /Recommended taps & drills/.test(appSrc) && /nextgentooling\.com/.test(appSrc) && /osgtool\.com\/threading/.test(appSrc);
+  check('About/results cite NextGen Tooling and OSG catalog', aboutHas && /Recommended taps/.test(htmlSrc));
+  check('no personal email published', !/chris@/i.test(appSrc + htmlSrc) && !/@nextgentooling\.com/i.test(appSrc + htmlSrc));
+  check('no phone number published', !/916[.\-\s]/.test(appSrc + htmlSrc) && !/\d{3}[.\-\s]\d{3}[.\-\s]\d{4}/.test(appSrc + htmlSrc));
+  info.push('Plain defaults: CUT TAP drill at 75% and ROLL / FORM TAP drill at 65% on ' + n + ' threads; roll hole is larger on every size.');
+}
+
+
 console.log(info.join('\n'));
 console.log(`\nPASS ${pass}   FAIL ${fail}`);
 if (fail) { console.log('\nFAILURES:'); fails.forEach(f => console.log(' - ' + f)); process.exit(1); }

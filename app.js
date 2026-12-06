@@ -22,7 +22,8 @@ var fMm = function (x) { return x.toFixed(3); };
 
 /* ---------- saved state ---------- */
 var S = { sys: 'in', series: 'all', thread: '1/4-20 UNC', type: 'cut', mode: 'A', pct: 70, custom: '', kinds: { fraction: true, number: true, letter: true, metric: true },
-          drill: '', typed: '', pipeFam: 'NPT', pipeSize: '1/4', chartFilter: 'all', chartQ: '', bsppDrill: '' };
+          drill: '', typed: '', pipeFam: 'NPT', pipeSize: '1/4', chartFilter: 'all', chartQ: '', bsppDrill: '',
+          chartMode: 'taps', tapQ: '', advanced: false };
 try { var saved = JSON.parse(localStorage.getItem('tapcalc.v1') || '{}'); Object.keys(saved).forEach(function (k) { if (k in S) S[k] = saved[k]; }); } catch (e) {}
 function save() { try { localStorage.setItem('tapcalc.v1', JSON.stringify(S)); } catch (e) {} }
 
@@ -42,6 +43,50 @@ function seg(options, value, onpick) {
   }));
 }
 function field(label, node) { return el('div', null, [el('label', { class: 'l', text: label }), node]); }
+
+function recLine() {
+  return el('div', { class: 'rec' }, [
+    el('b', { text: 'Recommended taps & drills: ' }),
+    'OSG. Ask ',
+    el('a', { href: 'https://www.nextgentooling.com/', target: '_blank', rel: 'noopener noreferrer', text: 'NextGen Tooling' }),
+    ', your OSG representative. ',
+    el('a', { href: 'https://osgtool.com/threading/', target: '_blank', rel: 'noopener noreferrer', text: 'OSG tap catalog' }),
+    '.'
+  ]);
+}
+function explainerBlock() {
+  return el('div', null, [
+    el('p', { class: 'explain', text: C.EXPLAINER }),
+    el('p', { class: 'hint', text: C.HINT })
+  ]);
+}
+function answerCard(t, side) {
+  var d = side.closest;
+  var dia = d ? (t.sys === 'in' ? d.in : d.mm) : side.theo;
+  return el('div', { class: 'ans' }, [
+    el('div', { class: 'lab', text: side.label }),
+    el('div', { class: 'big', text: d ? d.name : '—' }),
+    el('div', { class: 'sub', text: fNative(t, dia) + '  ·  ' + fOther(t, dia) }),
+    el('div', { class: 'pct-sub', text: side.pct + '% thread  ·  theoretical ' + fNative(t, side.theo) })
+  ]);
+}
+function pairBlock(t) {
+  var p = C.pairAnswers(t, D.DRILLS);
+  return el('div', null, [
+    el('div', { class: 'pair' }, [answerCard(t, p.cut), answerCard(t, p.roll)]),
+    recLine()
+  ]);
+}
+function cellAnswer(t, side) {
+  var d = side.closest;
+  var dia = d ? (t.sys === 'in' ? d.in : d.mm) : side.theo;
+  return el('td', null, [
+    el('b', { text: d ? d.name : '—' }),
+    el('div', { class: 'sub', text: fNative(t, dia) }),
+    el('div', { class: 'pct-sub', text: side.pct + '% thread' })
+  ]);
+}
+
 
 /* ---------- calculator ---------- */
 function threadsFor() {
@@ -67,40 +112,53 @@ function renderCalc() {
   var pct = S.custom !== '' && !isNaN(parseFloat(S.custom)) ? parseFloat(S.custom) : S.pct;
 
   root.appendChild(el('div', { class: 'row' }, [
-    field('System', seg([['in', 'Inch'], ['mm', 'Metric']], S.sys, function (v) { S.sys = v; S.series = 'all'; S.thread = v === 'in' ? '1/4-20 UNC' : 'M6 x 1'; save(); renderCalc(); })),
-    field('Tap type', seg([['cut', 'Cut'], ['roll', 'Roll']], type, function (v) { S.type = v; S.pct = v === 'roll' ? 65 : 70; S.custom = ''; save(); renderCalc(); }))
+    field('System', seg([['in', 'Inch'], ['mm', 'Metric']], S.sys, function (v) { S.sys = v; S.series = 'all'; S.thread = v === 'in' ? '1/4-20 UNC' : 'M6 x 1'; save(); renderCalc(); }))
   ]));
   var series = S.sys === 'in' ? [['all', 'All'], ['UNC', 'UNC'], ['UNF', 'UNF'], ['UNEF', 'UNEF']] : [['all', 'All'], ['Coarse', 'Coarse'], ['Fine', 'Fine']];
   root.appendChild(field('Series', seg(series, S.series, function (v) { S.series = v; save(); renderCalc(); })));
   var sel = el('select', { id: 'thread', 'aria-label': 'Thread' }, threadsFor().map(function (x) { return el('option', { value: x.name, text: x.name, selected: x.name === t.name ? 'selected' : false }); }));
   sel.addEventListener('change', function () { S.thread = sel.value; save(); later(renderCalc); });
   root.appendChild(field('Thread', sel));
-  root.appendChild(field('What do you want?', seg([['A', 'Find drill for %'], ['B', 'Check % of a drill']], S.mode, function (v) { S.mode = v; save(); renderCalc(); })));
 
+  root.appendChild(explainerBlock());
   var info = el('div', { class: 'card' });
+  info.appendChild(el('div', { class: 'sub', text: t.name + (t.sys === 'in' ? '   D = ' + fIn(t.D) + ' in, ' + t.tpi + ' TPI' : '   D = ' + t.D + ' mm, pitch ' + t.P + ' mm') }));
+  info.appendChild(pairBlock(t));
   root.appendChild(info);
-  info.appendChild(el('div', { class: 'sub', text: t.name + (t.sys === 'in' ? '   D = ' + fIn(t.D) + ' in, ' + t.tpi + ' TPI' : '   D = ' + t.D + ' mm, pitch ' + t.P + ' mm') + '   |   ' + (type === 'roll' ? 'roll tap' : 'cut tap') }));
+
+  var adv = el('details', { class: 'adv' });
+  if (S.advanced) adv.setAttribute('open', '');
+  adv.appendChild(el('summary', { text: 'Advanced: choose a percent or check a drill' }));
+  adv.addEventListener('toggle', function () { S.advanced = adv.open; save(); });
+  var box = el('div');
+  adv.appendChild(box);
+  box.appendChild(field('Tap type', seg([['cut', 'Cut'], ['roll', 'Roll']], type, function (v) { S.type = v; S.pct = v === 'roll' ? 65 : 70; S.custom = ''; S.advanced = true; save(); renderCalc(); })));
+  box.appendChild(field('What do you want?', seg([['A', 'Find drill for %'], ['B', 'Check % of a drill']], S.mode, function (v) { S.mode = v; S.advanced = true; save(); renderCalc(); })));
+
+  var advInfo = el('div', { class: 'card' });
+  box.appendChild(advInfo);
+  advInfo.appendChild(el('div', { class: 'sub', text: (type === 'roll' ? 'Roll / form tap' : 'Cut tap') + '  ·  custom percent' }));
 
   if (S.mode === 'A') {
     var presets = el('div', { class: 'seg' }, [50, 60, 65, 70, 75].map(function (p) {
-      return el('button', { type: 'button', class: (S.custom === '' && S.pct === p) ? 'on' : '', text: p + '%', onclick: function () { S.pct = p; S.custom = ''; save(); renderCalc(); } });
+      return el('button', { type: 'button', class: (S.custom === '' && S.pct === p) ? 'on' : '', text: p + '%', onclick: function () { S.pct = p; S.custom = ''; S.advanced = true; save(); renderCalc(); } });
     }));
-    root.insertBefore(field('Desired % of thread', presets), info);
+    box.insertBefore(field('Desired % of thread', presets), advInfo);
     var cin = el('input', { type: 'number', inputmode: 'decimal', min: '1', max: '120', step: '1', placeholder: 'custom % (e.g. 68)', value: S.custom, 'aria-label': 'Custom percent' });
-    cin.addEventListener('change', function () { S.custom = cin.value; save(); later(renderCalc); });
-    root.insertBefore(el('div', { style: 'margin-top:8px' }, [cin]), info);
+    cin.addEventListener('change', function () { S.custom = cin.value; S.advanced = true; save(); later(renderCalc); });
+    box.insertBefore(el('div', { style: 'margin-top:8px' }, [cin]), advInfo);
 
     var theo = C.drillFromPct(t, type, pct), ri = C.rangeInfo(type, pct);
-    info.appendChild(el('div', { class: 'sub', text: 'Theoretical drill for ' + pct + '% ' + (type === 'roll' ? '(form-tap formula)' : '(cut-tap formula)') }));
-    info.appendChild(el('div', { class: 'big' }, [fNative(t, theo) + ' ', el('small', { text: '(' + fOther(t, theo) + ')' })]));
-    info.appendChild(el('div', { class: 'msg ' + (ri.level === 'ok' ? '' : ri.level) }, [el('b', { text: ri.level === 'ok' ? 'In range' : ri.level === 'warn' ? 'Check this' : 'Warning' }), ri.text]));
+    advInfo.appendChild(el('div', { class: 'sub', text: 'Theoretical drill for ' + pct + '% ' + (type === 'roll' ? '(form-tap formula)' : '(cut-tap formula)') }));
+    advInfo.appendChild(el('div', { class: 'big' }, [fNative(t, theo) + ' ', el('small', { text: '(' + fOther(t, theo) + ')' })]));
+    advInfo.appendChild(el('div', { class: 'msg ' + (ri.level === 'ok' ? '' : ri.level) }, [el('b', { text: ri.level === 'ok' ? 'In range' : ri.level === 'warn' ? 'Check this' : 'Warning' }), ri.text]));
 
     var kindChips = el('div', { class: 'chips' }, [['fraction', 'Fractions'], ['number', 'Number'], ['letter', 'Letter'], ['metric', 'Metric']].map(function (k) {
-      return el('button', { type: 'button', class: 'chip' + (S.kinds[k[0]] ? ' on' : ''), text: k[1], onclick: function () { S.kinds[k[0]] = !S.kinds[k[0]]; if (!Object.keys(S.kinds).some(function (z) { return S.kinds[z]; })) S.kinds[k[0]] = true; save(); renderCalc(); } });
+      return el('button', { type: 'button', class: 'chip' + (S.kinds[k[0]] ? ' on' : ''), text: k[1], onclick: function () { S.kinds[k[0]] = !S.kinds[k[0]]; if (!Object.keys(S.kinds).some(function (z) { return S.kinds[z]; })) S.kinds[k[0]] = true; S.advanced = true; save(); renderCalc(); } });
     }));
-    root.appendChild(el('h3', { text: 'Nearest standard drills' }));
-    root.appendChild(el('div', { class: 'sub', text: 'Show these drill types:' }));
-    root.appendChild(kindChips);
+    box.appendChild(el('h3', { text: 'Nearest standard drills' }));
+    box.appendChild(el('div', { class: 'sub', text: 'Show these drill types:' }));
+    box.appendChild(kindChips);
     var nn = C.nearest(D.DRILLS, theo, t.sys === 'in' ? 'in' : 'mm', 9, S.kinds);
     var tbl = el('table', null, [el('tr', null, [el('th', { text: 'Drill' }), el('th', { class: 'n', text: t.sys === 'in' ? 'Dia (in)' : 'Dia (mm)' }), el('th', { class: 'n', text: 'Actual %' })])]);
     nn.list.slice().sort(function (a, b) { return dec(t, b) - dec(t, a); }).forEach(function (d) {
@@ -111,33 +169,34 @@ function renderCalc() {
         el('td', { class: 'n', text: pctText(p) + '%' })
       ]));
     });
-    root.appendChild(el('div', { class: 'card' }, [tbl]));
-    root.appendChild(el('div', { class: 'note', text: 'Bigger drill = lower %. Dot colour: green in the usual range, amber check, red outside maker guidance. Sorted large to small.' }));
+    box.appendChild(el('div', { class: 'card' }, [tbl]));
+    box.appendChild(el('div', { class: 'note', text: 'Bigger drill = lower %. Dot colour: green in the usual range, amber check, red outside maker guidance. Sorted large to small.' }));
   } else {
     var opts = D.DRILLS.filter(function (d) { var p = C.pctFromDrill(t, type, dec(t, d)); return p >= 35 && p <= 115 && d.in <= 1.5001; }).sort(function (a, b) { return dec(t, a) - dec(t, b); });
     var ds = el('select', { id: 'drillSel', 'aria-label': 'Drill' }, [el('option', { value: '', text: '- pick a standard drill -' })].concat(opts.map(function (d) {
       return el('option', { value: d.name, text: d.name + '   ' + (t.sys === 'in' ? fIn(d.in) + ' in' : fMm(d.mm) + ' mm'), selected: S.drill === d.name ? 'selected' : false });
     })));
-    ds.addEventListener('change', function () { S.drill = ds.value; S.typed = ''; save(); later(renderCalc); });
-    root.insertBefore(field('Drill (standard sizes near this thread)', ds), info);
+    ds.addEventListener('change', function () { S.drill = ds.value; S.typed = ''; S.advanced = true; save(); later(renderCalc); });
+    box.insertBefore(field('Drill (standard sizes near this thread)', ds), advInfo);
     var ti = el('input', { type: 'number', inputmode: 'decimal', step: 'any', placeholder: 'or type a diameter in ' + (t.sys === 'in' ? 'inches' : 'mm'), value: S.typed, 'aria-label': 'Typed drill diameter' });
-    ti.addEventListener('change', function () { S.typed = ti.value; if (ti.value !== '') S.drill = ''; save(); later(renderCalc); });
-    root.insertBefore(el('div', { style: 'margin-top:8px' }, [ti]), info);
+    ti.addEventListener('change', function () { S.typed = ti.value; if (ti.value !== '') S.drill = ''; S.advanced = true; save(); later(renderCalc); });
+    box.insertBefore(el('div', { style: 'margin-top:8px' }, [ti]), advInfo);
     var dia = null, label = '';
     if (S.typed !== '' && !isNaN(parseFloat(S.typed))) { dia = parseFloat(S.typed); label = 'typed ' + S.typed; }
     else if (S.drill) { var dd = D.DRILLS.filter(function (x) { return x.name === S.drill; })[0]; if (dd) { dia = dec(t, dd); label = dd.name; } }
-    if (dia == null) { info.appendChild(el('div', { class: 'sub', text: 'Pick a drill or type a diameter.' })); }
+    if (dia == null) { advInfo.appendChild(el('div', { class: 'sub', text: 'Pick a drill or type a diameter.' })); }
     else {
       var p = C.pctFromDrill(t, type, dia), ri2 = C.rangeInfo(type, p);
-      info.appendChild(el('div', { class: 'sub', text: 'Drill ' + label + ' = ' + fNative(t, dia) + ' (' + fOther(t, dia) + ')' }));
-      info.appendChild(el('div', { class: 'big' }, [pctText(p) + '% ', el('small', { text: 'of thread' })]));
-      if (p > 100) info.appendChild(el('div', { class: 'msg bad' }, [el('b', { text: 'Over 100%' }), 'Hole is smaller than the minor diameter the tap would form. Use a bigger drill.']));
-      else if (p < 0) info.appendChild(el('div', { class: 'msg bad' }, [el('b', { text: 'No thread' }), 'Drill is larger than the thread major diameter.']));
-      else info.appendChild(el('div', { class: 'msg ' + (ri2.level === 'ok' ? '' : ri2.level) }, [el('b', { text: ri2.level === 'ok' ? 'In range' : ri2.level === 'warn' ? 'Check this' : 'Warning' }), ri2.text]));
+      advInfo.appendChild(el('div', { class: 'sub', text: 'Drill ' + label + ' = ' + fNative(t, dia) + ' (' + fOther(t, dia) + ')' }));
+      advInfo.appendChild(el('div', { class: 'big' }, [pctText(p) + '% ', el('small', { text: 'of thread' })]));
+      if (p > 100) advInfo.appendChild(el('div', { class: 'msg bad' }, [el('b', { text: 'Over 100%' }), 'Hole is smaller than the minor diameter the tap would form. Use a bigger drill.']));
+      else if (p < 0) advInfo.appendChild(el('div', { class: 'msg bad' }, [el('b', { text: 'No thread' }), 'Drill is larger than the thread major diameter.']));
+      else advInfo.appendChild(el('div', { class: 'msg ' + (ri2.level === 'ok' ? '' : ri2.level) }, [el('b', { text: ri2.level === 'ok' ? 'In range' : ri2.level === 'warn' ? 'Check this' : 'Warning' }), ri2.text]));
     }
   }
-  info.appendChild(el('div', { class: 'note', text: C.RANGE_NOTE[type] }));
-  if (type === 'roll') info.appendChild(el('div', { class: 'note', text: 'Roll-tap % uses the form-tap convention (0.0068 / 147.06), so it cannot be compared with a cut-tap %. Roll taps: confirm the hole size on the tap maker\'s chart.' }));
+  advInfo.appendChild(el('div', { class: 'note', text: C.RANGE_NOTE[type] }));
+  if (type === 'roll') advInfo.appendChild(el('div', { class: 'note', text: 'Roll-tap % uses the form-tap convention (0.0068 / 147.06), so it cannot be compared with a cut-tap %. Roll taps: confirm the hole size on the tap maker\'s chart.' }));
+  root.appendChild(adv);
 }
 
 /* ---------- pipe ---------- */
@@ -176,7 +235,8 @@ function renderPipe() {
     box.appendChild(el('div', { class: 'note', text: '% = (major - drill) / (1.2807 x pitch), 55 deg Whitworth form. OSG\'s minimum drill (100%) matches this to 0.08 mm for every size; OSG\'s printed percent labels at the maximum drill are not reproduced (this gives about 74-79%). Estimate only - not a maker-printed formula. Use the OSG range above.' }));
     root.appendChild(box);
   }
-  root.appendChild(el('div', { class: 'note', text: 'NPT / NPTF / NPS are 60 deg threads; BSP is 55 deg. They do not interchange. Sizes shown only where a maker chart printed them.' }));
+  root.appendChild(el('div', { class: 'note', text: 'NPT / NPTF / NPS are 60 deg threads; BSP is 55 deg. They do not interchange. Sizes shown only where a maker chart printed them. Roll / form taps are not used on taper pipe threads; the sizes above are cut-tap drills from the maker charts.' }));
+  root.appendChild(recLine());
 }
 
 /* ---------- drill chart ---------- */
@@ -186,6 +246,73 @@ function drillLine(d) {
 }
 function renderChart() {
   var root = clear($('#tab-chart'));
+  root.appendChild(field('Show', seg([['taps', 'Tap drills'], ['sizes', 'Drill sizes']], S.chartMode || 'taps', function (v) { S.chartMode = v; save(); renderChart(); })));
+  if ((S.chartMode || 'taps') === 'sizes') renderSizeChart(root);
+  else renderTapChart(root);
+}
+function renderTapChart(root) {
+  root.appendChild(explainerBlock());
+  root.appendChild(field('System', seg([['in', 'Inch'], ['mm', 'Metric']], S.sys, function (v) { S.sys = v; S.series = 'all'; S.thread = v === 'in' ? '1/4-20 UNC' : 'M6 x 1'; save(); renderChart(); })));
+  root.appendChild(field('Series', seg(S.sys === 'in' ? [['all', 'All'], ['UNC', 'UNC'], ['UNF', 'UNF'], ['UNEF', 'UNEF']] : [['all', 'All'], ['Coarse', 'Coarse'], ['Fine', 'Fine']], S.series, function (v) { S.series = v; save(); renderChart(); })));
+  var q = el('input', { type: 'search', placeholder: '1/4-20, #10-32, M6 or M6 x 1', value: S.tapQ || '', 'aria-label': 'Look up a thread' });
+  root.appendChild(el('div', { style: 'margin-top:8px' }, [q]));
+  var result = el('div', { id: 'tapResult' });
+  var count = el('div', { class: 'count' });
+  var card = el('div', { class: 'card' });
+  root.appendChild(result);
+  root.appendChild(count);
+  root.appendChild(card);
+  function draw() {
+    var list = threadsFor();
+    var found = C.findThreads(S.tapQ, list);
+    clear(result);
+    var focus = null;
+    if (S.tapQ && found.length === 1) {
+      focus = found[0];
+      var box = el('div', { class: 'card lookup' });
+      box.appendChild(el('div', { class: 'sub', text: focus.name + (focus.sys === 'in' ? '   D = ' + fIn(focus.D) + ' in, ' + focus.tpi + ' TPI' : '   D = ' + focus.D + ' mm, pitch ' + focus.P + ' mm') }));
+      box.appendChild(pairBlock(focus));
+      result.appendChild(box);
+    } else if (S.tapQ && found.length > 1) {
+      result.appendChild(el('div', { class: 'note', text: found.length + ' matching threads. Showing those first.' }));
+    } else if (S.tapQ && !found.length) {
+      result.appendChild(el('div', { class: 'note', text: 'No thread matched. Try 1/4-20, #10-32 or M6 x 1.' }));
+    }
+    var rows = list.slice();
+    if (found.length) {
+      var names = {};
+      found.forEach(function (x) { names[x.name] = true; });
+      rows.sort(function (a, b) { return (names[b.name] ? 1 : 0) - (names[a.name] ? 1 : 0); });
+      if (found.length === 1) {
+        var idx = 0;
+        rows.forEach(function (x, i) { if (x === found[0]) idx = i; });
+        var from = Math.max(0, idx - 8), to = Math.min(rows.length, idx + 9);
+        count.textContent = 'Around this thread, ' + (from + 1) + '–' + to + ' of ' + rows.length;
+        rows = rows.slice(from, to);
+        focus = found[0];
+      } else {
+        count.textContent = found.length + ' matches of ' + list.length + ' threads';
+        rows = found;
+      }
+    } else {
+      count.textContent = rows.length + ' threads  ·  cut tap at 75% thread, roll / form tap at 65% thread';
+    }
+    var tbl = el('table', { class: 'taptd' }, [el('tr', null, [el('th', { text: 'Thread' }), el('th', { text: C.LABEL_CUT }), el('th', { text: C.LABEL_ROLL })])]);
+    rows.forEach(function (th) {
+      var p = C.pairAnswers(th, D.DRILLS);
+      var tr = el('tr', { class: (focus && th.name === focus.name) || (found.length > 1 && found.indexOf(th) >= 0 && S.tapQ) ? 'best' : '' });
+      tr.appendChild(el('td', null, [el('b', { text: th.name }), el('div', { class: 'sub', text: th.series })]));
+      tr.appendChild(cellAnswer(th, p.cut));
+      tr.appendChild(cellAnswer(th, p.roll));
+      tbl.appendChild(tr);
+    });
+    clear(card).appendChild(tbl);
+    card.appendChild(recLine());
+  }
+  q.addEventListener('input', function () { S.tapQ = q.value; save(); draw(); });
+  draw();
+}
+function renderSizeChart(root) {
   root.appendChild(el('div', { class: 'sub', text: 'Inch and metric drills in one size-ordered chart, 0 to 1 in (25.4 mm). Type a size to see the exact or nearest drill and the next size up and down.' }));
   root.appendChild(field('Show', seg([['all', 'All'], ['inch', 'Inch'], ['metric', 'Metric']], S.chartFilter, function (v) { S.chartFilter = v; save(); renderChart(); })));
   var q = el('input', { type: 'search', placeholder: '#7, Q, 7/32, .109, 5.5 or 5.5mm', value: S.chartQ, 'aria-label': 'Look up a drill size' });
@@ -269,13 +396,21 @@ function renderAbout() {
     root.appendChild(el('div', { class: 'card' }, [el('b', { text: r[0] }), el('div', { class: 'sub', style: 'margin-top:4px', text: r[1] }),
       el('div', { class: 'src' }, r[2].split(', ').map(function (id) { var s = D.SOURCES[id]; return el('div', null, [el('b', { text: s.name }), ' - ' + s.date + ' - ' + s.url]); }))]));
   });
+  root.appendChild(el('h2', { text: 'Recommended taps & drills' }));
+  root.appendChild(el('div', { class: 'card' }, [
+    'Recommended taps and drills: OSG. Ask ',
+    el('a', { href: 'https://www.nextgentooling.com/', target: '_blank', rel: 'noopener noreferrer', text: 'NextGen Tooling' }),
+    ', your OSG representative. See the ',
+    el('a', { href: 'https://osgtool.com/threading/', target: '_blank', rel: 'noopener noreferrer', text: 'OSG tap catalog' }),
+    ' for product details. This app is not an official OSG publication; the formulas and charts above are cited from several makers.'
+  ]));
   root.appendChild(el('h2', { text: 'Please note' }));
   root.appendChild(el('div', { class: 'card' }, [
     'This app calculates theoretical values. Drills cut a little oversize, so the real thread % is usually a bit lower. Maker charts differ slightly from each other and from the formulas. ',
     el('b', { text: 'Always verify against your tap maker\'s chart.' }),
     ' Roll-tap holes especially: check the hole size and the tapped thread with gauges.'
   ]));
-  root.appendChild(el('div', { class: 'note', text: 'Works offline once opened. Install: Share > Add to Home Screen (iPhone) or menu > Install app (Android). Version 1.3.' }));
+  root.appendChild(el('div', { class: 'note', text: 'Works offline once opened. Install: Share > Add to Home Screen (iPhone) or menu > Install app (Android). Version 1.4.' }));
 }
 
 renderCalc(); renderPipe(); renderChart(); renderAbout();

@@ -145,6 +145,57 @@ function lookupChart(q, drills) {
   var mmN = sideNeighbors(list, T, true);
   return { parsed: parsed, exact: exact || null, closest: exact || closest, inchDown: inchN.down, inchUp: inchN.up, mmDown: mmN.down, mmUp: mmN.up };
 }
-var api = { K: K, pctFromDrill: pctFromDrill, drillFromPct: drillFromPct, rangeInfo: rangeInfo, RANGE_NOTE: RANGE_NOTE, bsppPct: bsppPct, nearest: nearest, parseDrillQuery: parseDrillQuery, lookupChart: lookupChart, diaIn: diaIn };
+/* Shop defaults shown on the plain chart and calculator.
+   Cut ~75% is the common handbook / D−P starting point. Roll ~65% is the usual
+   maker starting point (Jarvis, Balax). Roll holes are always larger than cut holes. */
+var DEFAULT_CUT_PCT = 75;
+var DEFAULT_ROLL_PCT = 65;
+var LABEL_CUT = 'CUT TAP drill';
+var LABEL_ROLL = 'ROLL / FORM TAP drill';
+var EXPLAINER = 'Roll taps push metal instead of cutting it, so they need a bigger drill. Don\'t use a cut-tap drill with a roll tap.';
+var HINT = 'Thinner thread % = easier tapping; more % = a stronger thread. Most shops use these defaults.';
+
+function defaultPair(t) {
+  return {
+    cut: { label: LABEL_CUT, type: 'cut', pct: DEFAULT_CUT_PCT, theo: drillFromPct(t, 'cut', DEFAULT_CUT_PCT) },
+    roll: { label: LABEL_ROLL, type: 'roll', pct: DEFAULT_ROLL_PCT, theo: drillFromPct(t, 'roll', DEFAULT_ROLL_PCT) }
+  };
+}
+function preferredKinds(t) {
+  return t.sys === 'in'
+    ? { fraction: true, number: true, letter: true, metric: false }
+    : { fraction: false, number: false, letter: false, metric: true };
+}
+function pairAnswers(t, drills, kinds) {
+  var p = defaultPair(t);
+  var unit = t.sys === 'in' ? 'in' : 'mm';
+  var k = kinds || preferredKinds(t);
+  p.cut.closest = nearest(drills, p.cut.theo, unit, 1, k).closest;
+  p.roll.closest = nearest(drills, p.roll.theo, unit, 1, k).closest;
+  return p;
+}
+function normQ(s) {
+  return String(s || '').toLowerCase().replace(/['"]/g, '').replace(/×/g, 'x').replace(/\s+/g, '');
+}
+function findThreads(q, threads) {
+  var nq = normQ(q);
+  if (!nq || nq.length < 2) return [];
+  var exact = [], partial = [];
+  threads.forEach(function (t) {
+    var nn = normQ(t.name);
+    var inchKey = t.sys === 'in' ? normQ(t.size + '-' + t.tpi) : '';
+    var metricKey = t.sys === 'mm' ? normQ('M' + t.D + 'x' + t.P) : '';
+    var metricShort = t.sys === 'mm' ? normQ('M' + t.D) : '';
+    if (nn === nq || (inchKey && inchKey === nq) || (metricKey && metricKey === nq)) exact.push(t);
+    else if (nn.indexOf(nq) >= 0 || (inchKey && inchKey.indexOf(nq) >= 0) || (metricKey && metricKey.indexOf(nq) >= 0) || (metricShort && (nq === metricShort || nq.indexOf(metricShort) === 0 && /x/.test(nq) === false && nq.length <= metricShort.length + 0))) {
+      /* "m6" matches every M6 pitch; "1/4-20" matches 1/4-20 UNC */
+      if (metricShort && nq === metricShort) partial.push(t);
+      else if (nn.indexOf(nq) >= 0 || (inchKey && (inchKey === nq || inchKey.indexOf(nq) === 0)) || (metricKey && metricKey.indexOf(nq) === 0)) partial.push(t);
+    }
+  });
+  return exact.length ? exact : partial;
+}
+
+var api = { K: K, pctFromDrill: pctFromDrill, drillFromPct: drillFromPct, rangeInfo: rangeInfo, RANGE_NOTE: RANGE_NOTE, bsppPct: bsppPct, nearest: nearest, parseDrillQuery: parseDrillQuery, lookupChart: lookupChart, diaIn: diaIn, DEFAULT_CUT_PCT: DEFAULT_CUT_PCT, DEFAULT_ROLL_PCT: DEFAULT_ROLL_PCT, LABEL_CUT: LABEL_CUT, LABEL_ROLL: LABEL_ROLL, EXPLAINER: EXPLAINER, HINT: HINT, defaultPair: defaultPair, pairAnswers: pairAnswers, findThreads: findThreads };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TapCalc = api;
 })(typeof self !== 'undefined' ? self : this);

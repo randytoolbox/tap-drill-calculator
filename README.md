@@ -6,8 +6,8 @@ Open `index.html` in a browser, or add it to your phone's home screen. After the
 
 ## What it does
 
-- **Drill chart** — look up number, letter, fractional and metric drills from 0 to 1 in (25.4 mm). Type a size (`#7`, `Q`, `7/32`, `.109`, `5.5` or `5.5mm`) to see the exact or nearest drill and the next sizes up and down, inch and metric.
-- **Calculator** — pick a thread and a target percent, or pick a thread and a drill, and see the theoretical drill diameter, nearest standard drills, and the actual percent of thread.
+- **Chart** — a tap-drill chart with two plain answers for every thread: **CUT TAP drill** (standard ~75% thread) and **ROLL / FORM TAP drill** (maker-consensus ~65% thread, a bigger hole). Look up a thread (`1/4-20`, `#10-32`, `M6`) or switch to **Drill sizes** for number, letter, fractional and metric drills from 0 to 1 in (25.4 mm).
+- **Calculator** — pick a thread and see both default drills side by side. The percent slider and “check a drill” tools are under **Advanced** for when you need them.
 - **Pipe** — maker-printed tap-drill sizes for common pipe threads. Percent of thread is not used on tapered pipe threads.
 
 Typical starting points: about 60–75% for cut taps (OSG often prefers 65–70% for average work) and about 55–75% for roll taps (start around 65%; over 75% is generally not recommended). The app warns when a choice is outside those ranges.
