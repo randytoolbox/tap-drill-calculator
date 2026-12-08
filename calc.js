@@ -155,10 +155,11 @@ var LABEL_ROLL = 'ROLL / FORM TAP drill';
 var EXPLAINER = 'Roll taps push metal instead of cutting it, so they need a bigger drill. Don\'t use a cut-tap drill with a roll tap.';
 var HINT = 'Thinner thread % = easier tapping; more % = a stronger thread. Most shops use these defaults.';
 
-function defaultPair(t) {
+function defaultPair(t, cutPct, rollPct) {
+  var cp = cutPct == null ? DEFAULT_CUT_PCT : cutPct, rp = rollPct == null ? DEFAULT_ROLL_PCT : rollPct;
   return {
-    cut: { label: LABEL_CUT, type: 'cut', pct: DEFAULT_CUT_PCT, theo: drillFromPct(t, 'cut', DEFAULT_CUT_PCT) },
-    roll: { label: LABEL_ROLL, type: 'roll', pct: DEFAULT_ROLL_PCT, theo: drillFromPct(t, 'roll', DEFAULT_ROLL_PCT) }
+    cut: { label: LABEL_CUT, type: 'cut', pct: cp, theo: drillFromPct(t, 'cut', cp) },
+    roll: { label: LABEL_ROLL, type: 'roll', pct: rp, theo: drillFromPct(t, 'roll', rp) }
   };
 }
 function preferredKinds(t) {
@@ -166,8 +167,8 @@ function preferredKinds(t) {
     ? { fraction: true, number: true, letter: true, metric: false }
     : { fraction: false, number: false, letter: false, metric: true };
 }
-function pairAnswers(t, drills, kinds) {
-  var p = defaultPair(t);
+function pairAnswers(t, drills, kinds, cutPct, rollPct) {
+  var p = defaultPair(t, cutPct, rollPct);
   var unit = t.sys === 'in' ? 'in' : 'mm';
   var k = kinds || preferredKinds(t);
   p.cut.closest = nearest(drills, p.cut.theo, unit, 1, k).closest;

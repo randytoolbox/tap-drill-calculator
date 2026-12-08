@@ -296,6 +296,9 @@ check('cut 70% -> ok', C.rangeInfo('cut', 70).level === 'ok'); check('cut 50% ->
   check('1/4-20 roll 65% theoretical ~0.2279', near(q20.roll.theo, 0.2279, 0.0002));
   check('1/4-20 cut closest is #7', q20.cut.closest && q20.cut.closest.name === '#7');
   check('1/4-20 roll closest is #1', q20.roll.closest && q20.roll.closest.name === '#1');
+  const q20p = C.pairAnswers(find('1/4-20 UNC'), D.DRILLS, null, 70, 55);
+  check('picked percents: 1/4-20 cut 70% theo ~0.2045, roll 55% theo ~0.2313', q20p.cut.pct === 70 && q20p.roll.pct === 55 && near(q20p.cut.theo, 0.2045, 0.0002) && near(q20p.roll.theo, 0.2313, 0.0002));
+  check('picked percents leave the defaults alone', C.pairAnswers(find('1/4-20 UNC'), D.DRILLS).cut.pct === 75);
   const z = C.pairAnswers(find('#0-80 UNF'), D.DRILLS);
   check('#0-80 cut closest is 3/64 (inch preferred over 1.2 mm)', z.cut.closest && z.cut.closest.name === '3/64"');
   const f1 = C.findThreads('1/4-20', D.INCH_THREADS);

@@ -73,6 +73,8 @@ tr.best td{background:var(--row-on)}
 .pair .ans{flex:1 1 148px;background:var(--card2);border:1px solid var(--line);border-radius:var(--card-r);padding:14px 14px 12px}
 .pair .ans .lab{font-size:11px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;color:var(--acc);margin:0 0 8px}
 .pair .ans .big{font-size:26px;margin:0 0 4px}
+.pctpick{margin:10px 0 4px}
+.pctpick .seg button{min-height:40px;font-size:16px}
 .pct-sub{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.3}
 .rec{font-size:13px;color:var(--mut);margin:10px 0 0;line-height:1.45}
 .rec a{color:var(--acc)}

@@ -1,5 +1,5 @@
 /* Offline cache for Tap Drill Calculator - cache-first app shell. Bump VERSION when files change. */
-var VERSION = 'tapcalc-v1.4.0';
+var VERSION = 'tapcalc-v1.5.0';
 var FILES = ['./', 'index.html', 'style.css', 'data.js', 'calc.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

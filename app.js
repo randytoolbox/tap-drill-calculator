@@ -23,7 +23,7 @@ var fMm = function (x) { return x.toFixed(3); };
 /* ---------- saved state ---------- */
 var S = { sys: 'in', series: 'all', thread: '1/4-20 UNC', type: 'cut', mode: 'A', pct: 70, custom: '', kinds: { fraction: true, number: true, letter: true, metric: true },
           drill: '', typed: '', pipeFam: 'NPT', pipeSize: '1/4', chartFilter: 'all', chartQ: '', bsppDrill: '',
-          chartMode: 'taps', tapQ: '', advanced: false };
+          chartMode: 'taps', tapQ: '', advanced: false, cutPct: 75, rollPct: 65 };
 try { var saved = JSON.parse(localStorage.getItem('tapcalc.v1') || '{}'); Object.keys(saved).forEach(function (k) { if (k in S) S[k] = saved[k]; }); } catch (e) {}
 function save() { try { localStorage.setItem('tapcalc.v1', JSON.stringify(S)); } catch (e) {} }
 
@@ -70,11 +70,20 @@ function answerCard(t, side) {
     el('div', { class: 'pct-sub', text: side.pct + '% thread  ·  theoretical ' + fNative(t, side.theo) })
   ]);
 }
-function pairBlock(t) {
-  var p = C.pairAnswers(t, D.DRILLS);
+function pairBlock(t, pcts) {
+  var p = pcts ? C.pairAnswers(t, D.DRILLS, null, pcts.cut, pcts.roll) : C.pairAnswers(t, D.DRILLS);
   return el('div', null, [
     el('div', { class: 'pair' }, [answerCard(t, p.cut), answerCard(t, p.roll)]),
     recLine()
+  ]);
+}
+/* Thread-% buttons shown right on the Calculator screen (cut and roll are set separately). */
+function pctPicker(label, values, current, dflt, onpick) {
+  return el('div', { class: 'pctpick' }, [
+    el('label', { class: 'l', text: label + (current === dflt ? '' : '  (default ' + dflt + '%)') }),
+    el('div', { class: 'seg' }, values.map(function (v) {
+      return el('button', { type: 'button', class: v === current ? 'on' : '', text: v + '%', onclick: function () { onpick(v); } });
+    }))
   ]);
 }
 function cellAnswer(t, side) {
@@ -123,7 +132,9 @@ function renderCalc() {
   root.appendChild(explainerBlock());
   var info = el('div', { class: 'card' });
   info.appendChild(el('div', { class: 'sub', text: t.name + (t.sys === 'in' ? '   D = ' + fIn(t.D) + ' in, ' + t.tpi + ' TPI' : '   D = ' + t.D + ' mm, pitch ' + t.P + ' mm') }));
-  info.appendChild(pairBlock(t));
+  info.appendChild(pctPicker('Cut tap thread %', [60, 65, 70, 75, 80], S.cutPct, C.DEFAULT_CUT_PCT, function (v) { S.cutPct = v; save(); renderCalc(); }));
+  info.appendChild(pctPicker('Roll / form tap thread %', [55, 60, 65, 70, 75], S.rollPct, C.DEFAULT_ROLL_PCT, function (v) { S.rollPct = v; save(); renderCalc(); }));
+  info.appendChild(pairBlock(t, { cut: S.cutPct, roll: S.rollPct }));
   root.appendChild(info);
 
   var adv = el('details', { class: 'adv' });
