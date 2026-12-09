@@ -1,7 +1,7 @@
 /* Tap Drill Calculator - UI. Vanilla JS, no dependencies, works offline. */
 (function () {
 'use strict';
-var D = TapData, C = TapCalc;
+var D = TapData, C = TapCalc, H = HoleFits;
 var $ = function (s, r) { return (r || document).querySelector(s); };
 
 function el(tag, attrs, kids) {
@@ -23,13 +23,14 @@ var fMm = function (x) { return x.toFixed(3); };
 /* ---------- saved state ---------- */
 var S = { sys: 'in', series: 'all', thread: '1/4-20 UNC', type: 'cut', mode: 'A', pct: 70, custom: '', kinds: { fraction: true, number: true, letter: true, metric: true },
           drill: '', typed: '', pipeFam: 'NPT', pipeSize: '1/4', chartFilter: 'all', chartQ: '', bsppDrill: '',
-          chartMode: 'taps', tapQ: '', advanced: false, cutPct: 75, rollPct: 65 };
+          chartMode: 'taps', tapQ: '', advanced: false, cutPct: 75, rollPct: 65, holeSize: '10', holeFit: 'H7' };
 try { var saved = JSON.parse(localStorage.getItem('tapcalc.v1') || '{}'); Object.keys(saved).forEach(function (k) { if (k in S) S[k] = saved[k]; }); } catch (e) {}
 function save() { try { localStorage.setItem('tapcalc.v1', JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- tabs ---------- */
 function showTab(name) {
-  ['calc', 'pipe', 'chart', 'about'].forEach(function (t) { $('#tab-' + t).hidden = t !== name; });
+  ['calc', 'pipe', 'holes', 'chart', 'about'].forEach(function (t) { $('#tab-' + t).hidden = t !== name; });
+  $('#main').classList.toggle('wide', name === 'holes');
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === name); });
   window.scrollTo(0, 0);
   try { history.replaceState(null, '', '#' + name); } catch (e) {}
@@ -250,6 +251,133 @@ function renderPipe() {
   root.appendChild(recLine());
 }
 
+
+/* ---------- hole fits (ISO 286 metric hole tolerances) ---------- */
+function renderHoles() {
+  var root = clear($('#tab-holes'));
+  var sizeIn = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: S.holeSize, 'aria-label': 'Hole size in millimetres', placeholder: 'e.g. 3.00' });
+  var fitIn = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', value: S.holeFit, 'aria-label': 'Fit, for example G6', placeholder: 'e.g. G6' });
+  var letterBox = el('div', { class: 'chips', id: 'hfLetters' });
+  var gradeBox = el('div', { class: 'chips', id: 'hfGrades' });
+  var out = el('div', { id: 'hfOut' });
+
+  root.appendChild(el('h2', { text: 'Metric hole fits (ISO 286)' }));
+  root.appendChild(el('p', { class: 'explain', text: 'Type the hole size and the fit from the print, like 3.00 G6 or 8.000 H6. You get the plus/minus, and the smallest and largest hole, in millimetres and in inches.' }));
+  root.appendChild(el('div', { class: 'hrow' }, [
+    field('Hole size (mm)', sizeIn),
+    field('Fit (letter + number)', fitIn)
+  ]));
+  root.appendChild(el('label', { class: 'l', text: 'Tap a letter' }));
+  root.appendChild(letterBox);
+  root.appendChild(el('label', { class: 'l', text: 'Tap a grade number' }));
+  root.appendChild(gradeBox);
+  root.appendChild(out);
+
+  function cur() {
+    var parsed = H.parseCallout(sizeIn.value);
+    var size = parsed ? parsed.size : NaN;
+    var fit = H.parseFit(fitIn.value);
+    if (parsed && parsed.fit) { fit = parsed.fit; }
+    return { size: size, fit: fit, text: parsed ? parsed.sizeText : '' };
+  }
+  function setFit(key) { fitIn.value = key; S.holeFit = key; save(); update(); }
+  function chips() {
+    var c = cur(), letter = c.fit ? c.fit.letter : '', grade = c.fit ? c.fit.grade : 0;
+    clear(letterBox); clear(gradeBox);
+    H.LETTERS.forEach(function (l) {
+      var gs = H.gradesFor(l), ok = gs.indexOf(grade) >= 0;
+      letterBox.appendChild(el('button', { type: 'button', class: 'chip' + (l === letter ? ' on' : '') + (grade && !ok ? ' na' : ''), text: l, onclick: function () {
+        var g = gs.indexOf(grade) >= 0 ? grade : (gs.indexOf(7) >= 0 ? 7 : gs[0]); setFit(l + g); } }));
+    });
+    H.GRADES.forEach(function (g) {
+      var ok = letter && H.classExists(letter + g);
+      gradeBox.appendChild(el('button', { type: 'button', class: 'chip' + (g === grade ? ' on' : '') + (letter && !ok ? ' na' : ''), text: String(g), onclick: function () {
+        if (!letter) { setFit('H' + g); return; }
+        if (!H.classExists(letter + g)) return;
+        setFit(letter + g); } }));
+    });
+  }
+  function ths(arr) { return el('tr', null, arr.map(function (t, i) { return el('th', { class: i ? 'n' : '', text: t }); })); }
+  function numCell(mm, inch, thou) {
+    return el('td', { class: 'n' }, [mm, inch != null ? el('small', { text: inch }) : null, thou != null ? el('small', { text: thou }) : null]);
+  }
+  function update() {
+    clear(out); chips();
+    var c = cur(), r = H.lookup(c.size, c.fit);
+    if (!r.ok) { out.appendChild(el('div', { class: 'msg warn' }, [el('b', { text: 'Check the size and fit' }), r.error])); if (c.size > 0 && c.size <= 500) matrix(c.size, null); return; }
+    var sz = c.text || H.fmtSize(r.size), sizeTxt = '\u00D8' + sz;
+    var card = el('div', { class: 'card' });
+    card.appendChild(el('div', { class: 'hbig' }, [sizeTxt + ' ' + r.key + ' ', el('small', { text: 'hole' })]));
+    card.appendChild(el('div', { class: 'must' }, [
+      'Hole must measure',
+      el('span', { text: H.fmtMm(r.minMm) + ' to ' + H.fmtMm(r.maxMm) + ' mm' }),
+      el('span', { text: H.fmtIn(r.minIn) + ' to ' + H.fmtIn(r.maxIn) + ' in' })
+    ]));
+    var t = el('div', { class: 'hgrid', id: 'hfTable' }, [
+      el('div', { class: 'hh' }, [el('span', { text: '' }), el('span', { class: 'n', text: 'Millimetres' }), el('span', { class: 'n', text: 'Inches' }), el('span', { class: 'n', text: 'Thousandths' })])
+    ]);
+    function row(label, mm, inch, thou) {
+      t.appendChild(el('div', { class: 'hr' }, [el('span', { class: 'lab', text: label }), el('span', { class: 'n', text: mm }), el('span', { class: 'n', text: inch }), el('span', { class: 'n th', text: thou || '' })]));
+    }
+    row('Upper limit (ES)', H.signedMm(r.esUm) + ' mm', H.signedIn(r.esUm) + ' in', H.signedThou(r.esUm) + ' thou');
+    row('Lower limit (EI)', H.signedMm(r.eiUm) + ' mm', H.signedIn(r.eiUm) + ' in', H.signedThou(r.eiUm) + ' thou');
+    row('MAX hole', H.fmtMm(r.maxMm) + ' mm', H.fmtIn(r.maxIn) + ' in', '');
+    row('MIN hole', H.fmtMm(r.minMm) + ' mm', H.fmtIn(r.minIn) + ' in', '');
+    row('Tolerance band', H.fmtMm(H.mmFromUm(r.tolUm)) + ' mm', H.fmtIn(H.inFromMm(H.mmFromUm(r.tolUm))) + ' in', H.signedThou(r.tolUm).replace('+', '') + ' thou');
+    card.appendChild(t);
+    card.appendChild(el('div', { class: 'note', text: 'Nominal ' + sz + ' mm = ' + H.fmtIn(r.sizeIn) + ' in. Inch values are the millimetre limits divided by 25.4, rounded to 5 places.' }));
+    out.appendChild(card);
+    var stepMsg = 'Size step used: over ' + r.step.lo + ' up to and including ' + r.step.hi + ' mm.';
+    if (r.onStepLimit) stepMsg += ' ' + sz + ' sits exactly on a step limit, and the standard puts it in the smaller step. Even a hair over ' + sz + ' moves to the next step and the numbers change.';
+    out.appendChild(el('div', { class: 'msg' + (r.onStepLimit ? ' warn' : '') }, [el('b', { text: 'Which size step' }), stepMsg]));
+    if (r.letter === 'JS') out.appendChild(el('div', { class: 'msg' }, [el('b', { text: 'JS is symmetric' }), 'JS means plus and minus half of the tolerance band, so the hole is nominal \u00B1 ' + H.fmtMm(H.mmFromUm(r.esUm)) + ' mm.']));
+    stepsChart(r);
+    matrix(r.size, r.key);
+    out.appendChild(el('div', { class: 'note', text: 'Check against the print: a callout like "3.00 G6 +0.008 / +0.002" should match this screen. If a print and this chart disagree, the print wins; ask the customer.' }));
+  }
+  function stepsChart(r) {
+    out.appendChild(el('h2', { text: r.key + ' at every size' }));
+    var t = el('table', { class: 'stp', id: 'hfSteps' }, [ths(['Size step (mm)', 'Upper (mm)', 'Lower (mm)', 'Upper (in)', 'Lower (in)'])]);
+    H.classRows(r.key).forEach(function (row) {
+      var cur2 = r.step.fine === row.fine || (!H.DATA.fineLetters.some(function (x) { return x === r.letter; }) && r.step.lo === row.lo);
+      var cell = row.cell;
+      t.appendChild(el('tr', { class: cur2 ? 'best' : '' }, [
+        el('td', { text: row.label + (cur2 ? '  \u25C0' : '') }),
+        el('td', { class: 'n', text: cell ? H.signedMm(cell[0]) : 'none' }), el('td', { class: 'n', text: cell ? H.signedMm(cell[1]) : '' }),
+        el('td', { class: 'n', text: cell ? H.signedIn(cell[0]) : '' }), el('td', { class: 'n', text: cell ? H.signedIn(cell[1]) : '' })
+      ]));
+    });
+    out.appendChild(el('div', { class: 'card hscroll' }, [t]));
+  }
+  function matrix(size, key) {
+    out.appendChild(el('h2', { text: 'Every fit at \u00D8' + H.fmtSize(size) + ' mm' }));
+    out.appendChild(el('div', { class: 'note', text: 'Each box: upper limit on top, lower limit below; millimetres in big print, inches underneath. Tap any box to look it up above. n/a or a dash = ISO 286 lists no such fit.' }));
+    var t = el('table', { class: 'mtx', id: 'hfMatrix' }, [el('tr', null, [el('th', { text: '' })].concat(H.GRADES.map(function (g) { return el('th', { text: String(g) }); })))]);
+    H.allAtSize(size).forEach(function (rw) {
+      var tr = el('tr', { class: key && key.indexOf(rw.letter) === 0 && H.parseFit(key).letter === rw.letter ? 'cur' : '' }, [el('td', { class: 'rowh', text: rw.letter })]);
+      H.GRADES.forEach(function (g) {
+        var cell = rw.cells[g], k = rw.letter + g;
+        if (cell === undefined) { tr.appendChild(el('td', { class: 'na', text: '\u2013' })); return; }
+        if (cell === null) { tr.appendChild(el('td', { class: 'na', text: 'n/a' })); return; }
+        tr.appendChild(el('td', { class: k === key ? 'cur' : '', title: k, onclick: function () { setFit(k); window.scrollTo(0, 0); } }, [
+          el('div', { class: 'mm', text: H.signedMm(cell[0]) }),
+          el('div', { class: 'mm', text: H.signedMm(cell[1]) }),
+          el('small', { class: 'first', text: H.signedIn(cell[0]) }),
+          el('small', { text: H.signedIn(cell[1]) })
+        ]));
+      });
+      t.appendChild(tr);
+    });
+    out.appendChild(el('div', { class: 'card hscroll' }, [t]));
+    var steps = H.allAtSize(size);
+    var fineUsed = steps.filter(function (x) { return H.DATA.fineLetters.indexOf(x.letter) >= 0; })[0];
+    if (fineUsed) out.appendChild(el('div', { class: 'note', text: 'R, S, T, U use finer size steps than the other letters (the standard splits them further): here over ' + fineUsed.step.lo + ' up to ' + fineUsed.step.hi + ' mm.' }));
+  }
+  sizeIn.addEventListener('input', function () { S.holeSize = sizeIn.value; save(); update(); });
+  fitIn.addEventListener('input', function () { S.holeFit = fitIn.value; save(); update(); });
+  update();
+}
+
 /* ---------- drill chart ---------- */
 function drillLine(d) {
   if (!d) return '—';
@@ -407,6 +535,10 @@ function renderAbout() {
     root.appendChild(el('div', { class: 'card' }, [el('b', { text: r[0] }), el('div', { class: 'sub', style: 'margin-top:4px', text: r[1] }),
       el('div', { class: 'src' }, r[2].split(', ').map(function (id) { var s = D.SOURCES[id]; return el('div', null, [el('b', { text: s.name }), ' - ' + s.date + ' - ' + s.url]); }))]));
   });
+  root.appendChild(el('h2', { text: 'Hole Fits (ISO 286 metric hole tolerances)' }));
+  root.appendChild(el('div', { class: 'card srcs' }, [
+    el('div', { class: 'sub', text: 'Limits come from ISO 286-1:2010 (standard tolerance grades IT5-IT11, hole fundamental deviations, delta values), for sizes up to 500 mm. Which letter + grade combinations exist follows ISO 286-2:2010. Sizes on a step limit belong to the smaller step. Inches = mm / 25.4. Every number was cross-checked against independent published tables (listed below); where a web table had a misprint, the standard\'s value is used.' })
+  ].concat(H.SOURCES.map(function (s) { return el('div', { class: 'src' }, [el('b', { text: s.name }), el('div', null, [el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', text: s.url })])]); }))));
   root.appendChild(el('h2', { text: 'Recommended taps & drills' }));
   root.appendChild(el('div', { class: 'card' }, [
     'Recommended taps and drills: OSG. Ask ',
@@ -421,11 +553,11 @@ function renderAbout() {
     el('b', { text: 'Always verify against your tap maker\'s chart.' }),
     ' Roll-tap holes especially: check the hole size and the tapped thread with gauges.'
   ]));
-  root.appendChild(el('div', { class: 'note', text: 'Works offline once opened. Install: Share > Add to Home Screen (iPhone) or menu > Install app (Android). Version 1.4.' }));
+  root.appendChild(el('div', { class: 'note', text: 'Works offline once opened. Install: Share > Add to Home Screen (iPhone) or menu > Install app (Android). Version 1.6.' }));
 }
 
-renderCalc(); renderPipe(); renderChart(); renderAbout();
-var h = (location.hash || '').replace('#', ''); if (['calc', 'pipe', 'chart', 'about'].indexOf(h) >= 0) showTab(h); else showTab('chart');
+renderCalc(); renderPipe(); renderHoles(); renderChart(); renderAbout();
+var h = (location.hash || '').replace('#', ''); if (['calc', 'pipe', 'holes', 'chart', 'about'].indexOf(h) >= 0) showTab(h); else showTab('chart');
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

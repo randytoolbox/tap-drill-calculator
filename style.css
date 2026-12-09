@@ -86,3 +86,62 @@ tr.best td{background:var(--row-on)}
 table.taptd td{font-size:16px;vertical-align:top}
 table.taptd .lab{font-size:10px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.25px;display:block;margin-bottom:2px}
 table.taptd .pct-sub{margin-top:2px;font-size:12px}
+
+/* ---------- Hole Fits tab (big print, full width) ---------- */
+main.wide{max-width:none;padding-left:22px;padding-right:22px}
+@media (max-width:520px){.tabs button{font-size:14px}}
+#tab-holes{font-size:22px}
+#tab-holes h2{font-size:28px}
+#tab-holes h3{font-size:20px}
+#tab-holes label.l{font-size:16px;margin-top:14px}
+#tab-holes input[type=text]{font-size:34px;min-height:70px;font-weight:800}
+#tab-holes .hrow{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+#tab-holes .hrow>div{flex:1 1 280px;min-width:0}
+#tab-holes .chips{gap:8px}
+#tab-holes .chip{font-size:26px;min-height:58px;min-width:62px;padding:6px 16px}
+#tab-holes .chip.na{opacity:.28}
+#tab-holes .hbig{font-size:54px;font-weight:900;line-height:1.1;margin:4px 0 8px}
+#tab-holes .hbig small{font-size:26px;font-weight:700;color:var(--mut)}
+#tab-holes .must{font-size:34px;font-weight:800;line-height:1.3;margin:8px 0 14px;color:var(--ok)}
+#tab-holes .must span{display:block;white-space:nowrap;font-size:40px;line-height:1.25}
+#tab-holes table{font-size:inherit}
+#tab-holes th{font-size:16px;padding:12px 12px}
+#tab-holes td{font-size:30px;padding:14px 12px;font-weight:700}
+#tab-holes td.lab,#tab-holes td.rowh{font-weight:800;color:var(--acc);font-size:24px;text-align:left}
+#tab-holes td.n small{display:block;font-size:17px;font-weight:600;color:var(--mut)}
+#tab-holes .msg{font-size:22px}
+#tab-holes .note{font-size:19px;line-height:1.45}
+#tab-holes .sub{font-size:21px}
+.hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.mtx td{font-size:19px;white-space:nowrap;text-align:center;cursor:pointer;padding:9px 6px;font-weight:700}
+table.mtx td.na{color:#5f7f9f;cursor:default;font-weight:400}
+table.mtx td small{display:block;font-size:15px;font-weight:600;color:var(--mut)}
+table.mtx tr.cur td.rowh,table.mtx td.cur{background:var(--row-on)}
+table.mtx td.cur{outline:3px solid var(--acc);outline-offset:-3px}
+table.mtx th{text-align:center;font-size:20px}
+table.stp td{font-size:24px;white-space:nowrap}
+table.stp tr.best td{background:var(--row-on)}
+.srcs a{color:var(--acc);word-break:break-all}
+#tab-holes .explain{font-size:24px;line-height:1.45}
+#tab-holes td.rowh{font-size:24px}
+table.mtx td .mm{font-size:23px;line-height:1.25}
+table.mtx td small{font-size:16px;line-height:1.3}
+table.mtx td small.first{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+table.mtx td{padding:8px 8px;min-width:104px}
+table.stp td{font-size:22px}
+
+/* result grid: 4 columns on wide screens, label on top + columns underneath on phones */
+.hgrid .hh,.hgrid .hr{display:grid;grid-template-columns:minmax(210px,1.3fr) 1fr 1fr 1fr;gap:6px 12px;align-items:baseline;padding:12px 10px;border-bottom:1px solid var(--line)}
+.hgrid .hh{background:var(--ghost);font-size:16px;color:var(--acc);text-transform:uppercase;font-weight:700;letter-spacing:.3px}
+.hgrid .hr .lab{color:var(--acc);font-weight:800;font-size:24px}
+.hgrid .hr .n{text-align:right;font-weight:800;font-size:30px;white-space:nowrap}
+.hgrid .hh .n{text-align:right}
+@media (max-width:700px){
+  .hgrid .hh{display:none}
+  .hgrid .hr{grid-template-columns:1fr 1fr;padding:12px 6px}
+  .hgrid .hr .lab{grid-column:1 / -1;font-size:22px}
+  .hgrid .hr .n{text-align:left;font-size:26px}
+  .hgrid .hr .n.th{grid-column:1 / -1;font-size:22px;color:var(--mut);font-weight:700}
+  #tab-holes .must span{font-size:30px}
+  #tab-holes .hbig{font-size:44px}
+}

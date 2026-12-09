@@ -8,6 +8,7 @@ Open `index.html` in a browser, or add it to your phone's home screen. After the
 
 - **Chart** — a tap-drill chart with two plain answers for every thread: **CUT TAP drill** (standard ~75% thread) and **ROLL / FORM TAP drill** (maker-consensus ~65% thread, a bigger hole). Look up a thread (`1/4-20`, `#10-32`, `M6`) or switch to **Drill sizes** for number, letter, fractional and metric drills from 0 to 1 in (25.4 mm).
 - **Calculator** — pick a thread and see both default drills side by side. The percent slider and “check a drill” tools are under **Advanced** for when you need them.
+- **Hole Fits** — metric ISO 286 hole tolerances. Type a size and a fit from a print (3.00 G6, 8.000 H6, 25 H7) and get the plus/minus, the smallest and largest hole, in millimetres and inches, plus a chart of that fit at every size and a grid of every fit at that size. Covers letters D E F G H JS J K M N P R S T U, grades 5-11 where ISO 286-2 lists them, sizes over 0 up to 500 mm. A size exactly on a step limit (3, 6, 10, 18 ...) uses the smaller step, as the standard says.
 - **Pipe** — maker-printed tap-drill sizes for common pipe threads. Percent of thread is not used on tapered pipe threads.
 
 Typical starting points: about 60–75% for cut taps (OSG often prefers 65–70% for average work) and about 55–75% for roll taps (start around 65%; over 75% is generally not recommended). The app warns when a choice is outside those ranges.
@@ -39,7 +40,9 @@ python3 -m http.server 8765
 
 Then open http://127.0.0.1:8765
 
-Tests (Node, no extra packages): `node test/test.js`
+Tests (Node, no extra packages): `node test/test.js` and `node test/holefits.test.js`
+
+The hole-fit numbers (`holefits-data.js`) are generated from ISO 286-1:2010 and cross-checked against independent published tables; see the About tab for the sources.
 
 ## License
 
