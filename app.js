@@ -1,7 +1,7 @@
 /* Tap Drill Calculator - UI. Vanilla JS, no dependencies, works offline. */
 (function () {
 'use strict';
-var D = TapData, C = TapCalc, H = HoleFits;
+var D = TapData, C = TapCalc, H = HoleFits, PF = PressFits;
 var $ = function (s, r) { return (r || document).querySelector(s); };
 
 function el(tag, attrs, kids) {
@@ -23,7 +23,7 @@ var fMm = function (x) { return x.toFixed(3); };
 /* ---------- saved state ---------- */
 var S = { sys: 'in', series: 'all', thread: '1/4-20 UNC', type: 'cut', mode: 'A', pct: 70, custom: '', kinds: { fraction: true, number: true, letter: true, metric: true },
           drill: '', typed: '', pipeFam: 'NPT', pipeSize: '1/4', chartFilter: 'all', chartQ: '', bsppDrill: '',
-          chartMode: 'taps', tapQ: '', advanced: false, cutPct: 75, rollPct: 65, holeSize: '10', holeFit: 'H7' };
+          chartMode: 'taps', tapQ: '', advanced: false, cutPct: 75, rollPct: 65, holeSize: '10', holeFit: 'H7', pressDia: '.250', pressCls: 'FN2', pressPin: '', holeMode: 'metric' };
 try { var saved = JSON.parse(localStorage.getItem('tapcalc.v1') || '{}'); Object.keys(saved).forEach(function (k) { if (k in S) S[k] = saved[k]; }); } catch (e) {}
 function save() { try { localStorage.setItem('tapcalc.v1', JSON.stringify(S)); } catch (e) {} }
 
@@ -255,6 +255,8 @@ function renderPipe() {
 /* ---------- hole fits (ISO 286 metric hole tolerances) ---------- */
 function renderHoles() {
   var root = clear($('#tab-holes'));
+  root.appendChild(field('Show', seg([['metric', 'Metric fits (ISO)'], ['press', 'Inch press fits (FN)']], S.holeMode, function (v) { S.holeMode = v; save(); renderHoles(); })));
+  if (S.holeMode === 'press') { renderPress(root); return; }
   var sizeIn = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: S.holeSize, 'aria-label': 'Hole size in millimetres', placeholder: 'e.g. 3.00' });
   var fitIn = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', value: S.holeFit, 'aria-label': 'Fit, for example G6', placeholder: 'e.g. G6' });
   var letterBox = el('div', { class: 'chips', id: 'hfLetters' });
@@ -375,7 +377,42 @@ function renderHoles() {
   }
   sizeIn.addEventListener('input', function () { S.holeSize = sizeIn.value; save(); update(); });
   fitIn.addEventListener('input', function () { S.holeFit = fitIn.value; save(); update(); });
-  update();
+  update();}
+
+/* ---------- inch press fits (ANSI B4.1 FN1-FN5) ---------- */
+function renderPress(root) {
+  var f4 = function (x) { return x.toFixed(4); }, th = function (x) { return (Math.round(x * 100000) / 100).toString() + ' thou'; };
+  var box = el('div', { id: 'pfBox' });
+  root.appendChild(box);
+  box.appendChild(el('h2', { text: 'Inch press fits (ANSI FN1 to FN5)' }));
+  box.appendChild(el('p', { class: 'explain', text: 'For a pin, dowel, magnet or bushing pressed into a bore. Type the pin size and pick the class from the print (FN2 = medium drive). You get the interference and the bore to cut. If the pin is a bought part, type what it measures: the bore follows the real pin.' }));
+  var dIn = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: S.pressDia, 'aria-label': 'Pin size in inches', placeholder: 'e.g. .250' });
+  var pIn = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: S.pressPin, 'aria-label': 'Measured pin size in inches (optional)', placeholder: 'optional' });
+  box.appendChild(el('div', { class: 'hrow' }, [field('Pin size (in)', dIn), field('Pin measures (in, optional)', pIn)]));
+  var segBox = el('div'); box.appendChild(segBox);
+  var out = el('div', { id: 'pfOut' }); box.appendChild(out);
+  function draw() {
+    clear(segBox);
+    segBox.appendChild(field('Class', seg(['FN1', 'FN2', 'FN3', 'FN4', 'FN5'].map(function (c) { return [c, c]; }), S.pressCls, function (v) { S.pressCls = v; save(); draw(); })));
+    clear(out);
+    var r = PF.lookup(parseFloat(dIn.value), S.pressCls, parseFloat(pIn.value));
+    if (!r.ok) { out.appendChild(el('div', { class: 'msg warn' }, [el('b', { text: 'Check the size' }), r.error])); return; }
+    var card = el('div', { class: 'card' });
+    card.appendChild(el('div', { class: 'hbig' }, [r.cls + ' ', el('small', { text: r.name })]));
+    card.appendChild(el('div', { class: 'must' }, ['Bore for a ' + f4(r.pin) + ' pin', el('span', { text: f4(r.boreMin) + ' to ' + f4(r.boreMax) + ' in' }), el('span', { text: 'aim ' + f4(r.boreMid) })]));
+    var t = el('div', { class: 'hgrid', id: 'pfTable' });
+    function row(a, b) { t.appendChild(el('div', { class: 'hr' }, [el('span', { class: 'lab', text: a }), el('span', { class: 'n', text: b })])); }
+    row('Interference', f4(r.intMin) + ' to ' + f4(r.intMax) + ' in (' + th(r.intMin).replace(' thou', '') + ' to ' + th(r.intMax) + ')');
+    row('Standard hole (' + r.holeClass + ')', f4(r.holeMin) + ' to ' + f4(r.holeMax) + ' in');
+    if (r.shaftClass) row('Standard pin (' + r.shaftClass + ')', f4(r.shaftMin) + ' to ' + f4(r.shaftMax) + ' in');
+    row('Size range used', 'over ' + r.over + ' to ' + r.to + ' in');
+    card.appendChild(t);
+    out.appendChild(card);
+    out.appendChild(el('div', { class: 'note', text: 'The standard makes the hole on size and the pin oversize. With a bought pin you cut the bore under the pin by the interference instead. Source: ' + PF.SOURCE + '. The print wins if it gives a size.' }));
+  }
+  dIn.addEventListener('input', function () { S.pressDia = dIn.value; save(); draw(); });
+  pIn.addEventListener('input', function () { S.pressPin = pIn.value; save(); draw(); });
+  draw();
 }
 
 /* ---------- drill chart ---------- */
