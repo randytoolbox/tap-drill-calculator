@@ -1,7 +1,7 @@
 {
-  "name": "Tap Drill Calculator",
-  "short_name": "Tap Drill",
-  "description": "Tap drill and percent-of-thread calculator for cut and roll taps, inch, metric and pipe threads. Works offline.",
+  "name": "RLB Machinist Reference",
+  "short_name": "Machinist Ref",
+  "description": "Machinist reference: tap drills for cut and roll taps, inch, metric and pipe threads, hole fits and press fits. Works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

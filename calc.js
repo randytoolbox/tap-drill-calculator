@@ -150,10 +150,13 @@ function lookupChart(q, drills) {
    maker starting point (Jarvis, Balax). Roll holes are always larger than cut holes. */
 var DEFAULT_CUT_PCT = 75;
 var DEFAULT_ROLL_PCT = 65;
+/* Main-screen choices: the normal shop range only (Randy, Dec 15 2026). Other values stay in Advanced. */
+var CUT_PCTS = [65, 70, 75];
+var ROLL_PCTS = [60, 65, 70];
 var LABEL_CUT = 'CUT TAP drill';
 var LABEL_ROLL = 'ROLL / FORM TAP drill';
 var EXPLAINER = 'Roll taps push metal instead of cutting it, so they need a bigger drill. Don\'t use a cut-tap drill with a roll tap.';
-var HINT = 'Thinner thread % = easier tapping; more % = a stronger thread. Most shops use these defaults.';
+var HINT = 'Lower thread % = easier tapping, less tap breakage. Above about 75% the thread gets very little stronger, but tapping torque climbs fast. That is why 75% (cut) and 65% (roll) are the shop standards.';
 
 function defaultPair(t, cutPct, rollPct) {
   var cp = cutPct == null ? DEFAULT_CUT_PCT : cutPct, rp = rollPct == null ? DEFAULT_ROLL_PCT : rollPct;
@@ -197,6 +200,6 @@ function findThreads(q, threads) {
   return exact.length ? exact : partial;
 }
 
-var api = { K: K, pctFromDrill: pctFromDrill, drillFromPct: drillFromPct, rangeInfo: rangeInfo, RANGE_NOTE: RANGE_NOTE, bsppPct: bsppPct, nearest: nearest, parseDrillQuery: parseDrillQuery, lookupChart: lookupChart, diaIn: diaIn, DEFAULT_CUT_PCT: DEFAULT_CUT_PCT, DEFAULT_ROLL_PCT: DEFAULT_ROLL_PCT, LABEL_CUT: LABEL_CUT, LABEL_ROLL: LABEL_ROLL, EXPLAINER: EXPLAINER, HINT: HINT, defaultPair: defaultPair, pairAnswers: pairAnswers, findThreads: findThreads };
+var api = { K: K, pctFromDrill: pctFromDrill, drillFromPct: drillFromPct, rangeInfo: rangeInfo, RANGE_NOTE: RANGE_NOTE, bsppPct: bsppPct, nearest: nearest, parseDrillQuery: parseDrillQuery, lookupChart: lookupChart, diaIn: diaIn, DEFAULT_CUT_PCT: DEFAULT_CUT_PCT, DEFAULT_ROLL_PCT: DEFAULT_ROLL_PCT, CUT_PCTS: CUT_PCTS, ROLL_PCTS: ROLL_PCTS, LABEL_CUT: LABEL_CUT, LABEL_ROLL: LABEL_ROLL, EXPLAINER: EXPLAINER, HINT: HINT, defaultPair: defaultPair, pairAnswers: pairAnswers, findThreads: findThreads };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TapCalc = api;
 })(typeof self !== 'undefined' ? self : this);

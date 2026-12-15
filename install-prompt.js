@@ -1,5 +1,5 @@
 // Copied from the RLB tool library install bar Dec 9 2026 so the tap and drill chart offers the same Install bar on phones. Bar sits 74px up to clear the bottom tab bar.
-// "Install Tap Drill Calculator" bar for phones. Android/Chrome: one-tap Install button (uses the browser's own install prompt).
+// "Install RLB Machinist Reference" bar for phones. Android/Chrome: one-tap Install button (uses the browser's own install prompt).
 // iPhone/iPad: Apple gives no install prompt, so we show the two taps. Never shown on desktop, never shown once the
 // app is installed (standalone), and an X hides it for 7 days. Nothing here touches the login, the data or the search.
 (function () {
@@ -40,7 +40,7 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
     remove();   // replace the "how to" fallback bar below with the real one-tap button
-    show('<b>Install Tap Drill Calculator</b><br><span style="color:#9db8d4">One tap, no app store.</span>', 'Install', function () {
+    show('<b>Install RLB Machinist Reference</b><br><span style="color:#9db8d4">One tap, no app store.</span>', 'Install', function () {
       if (!deferred) return;
       deferred.prompt();
       deferred.userChoice.then(function () { deferred = null; remove(); }, function () { deferred = null; remove(); });
@@ -53,14 +53,14 @@
   if (!isIOS) {
     setTimeout(function () {
       if (deferred || bar) return;
-      show('<b>Install Tap Drill Calculator</b><br><span style="color:#9db8d4">Tap the <b>&#8942;</b> menu, then <b>Install app</b> (or <b>Add to Home screen</b>). No menu option? Open this page in <b>Chrome</b>.</span>', null, null);
+      show('<b>Install RLB Machinist Reference</b><br><span style="color:#9db8d4">Tap the <b>&#8942;</b> menu, then <b>Install app</b> (or <b>Add to Home screen</b>). No menu option? Open this page in <b>Chrome</b>.</span>', null, null);
     }, 4000);
   }
 
   if (isIOS) {
     window.addEventListener('load', function () {
       setTimeout(function () {
-        show('<b>Install Tap Drill Calculator</b><br><span style="color:#9db8d4">Tap the <b>Share</b> button (square with an arrow), then <b>Add to Home Screen</b>.</span>', null, null);
+        show('<b>Install RLB Machinist Reference</b><br><span style="color:#9db8d4">Tap the <b>Share</b> button (square with an arrow), then <b>Add to Home Screen</b>.</span>', null, null);
       }, 1500);
     });
   }

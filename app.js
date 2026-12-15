@@ -2,6 +2,8 @@
 (function () {
 'use strict';
 var D = TapData, C = TapCalc, H = HoleFits, PF = PressFits;
+if (!C.CUT_PCTS) C.CUT_PCTS = [65, 70, 75];
+if (!C.ROLL_PCTS) C.ROLL_PCTS = [60, 65, 70];
 var $ = function (s, r) { return (r || document).querySelector(s); };
 
 function el(tag, attrs, kids) {
@@ -25,6 +27,9 @@ var S = { sys: 'in', series: 'all', thread: '1/4-20 UNC', type: 'cut', mode: 'A'
           drill: '', typed: '', pipeFam: 'NPT', pipeSize: '1/4', chartFilter: 'all', chartQ: '', bsppDrill: '',
           chartMode: 'taps', tapQ: '', advanced: false, cutPct: 75, rollPct: 65, holeSize: '10', holeFit: 'H7', pressDia: '.250', pressCls: 'FN2', pressPin: '', holeMode: 'metric' };
 try { var saved = JSON.parse(localStorage.getItem('tapcalc.v1') || '{}'); Object.keys(saved).forEach(function (k) { if (k in S) S[k] = saved[k]; }); } catch (e) {}
+/* Saved % from an older version outside today's choices -> back to the default. */
+if (C.CUT_PCTS.indexOf(S.cutPct) < 0) S.cutPct = C.DEFAULT_CUT_PCT;
+if (C.ROLL_PCTS.indexOf(S.rollPct) < 0) S.rollPct = C.DEFAULT_ROLL_PCT;
 function save() { try { localStorage.setItem('tapcalc.v1', JSON.stringify(S)); } catch (e) {} }
 
 /* ---------- tabs ---------- */
@@ -133,8 +138,8 @@ function renderCalc() {
   root.appendChild(explainerBlock());
   var info = el('div', { class: 'card' });
   info.appendChild(el('div', { class: 'sub', text: t.name + (t.sys === 'in' ? '   D = ' + fIn(t.D) + ' in, ' + t.tpi + ' TPI' : '   D = ' + t.D + ' mm, pitch ' + t.P + ' mm') }));
-  info.appendChild(pctPicker('Cut tap thread %', [60, 65, 70, 75, 80], S.cutPct, C.DEFAULT_CUT_PCT, function (v) { S.cutPct = v; save(); renderCalc(); }));
-  info.appendChild(pctPicker('Roll / form tap thread %', [55, 60, 65, 70, 75], S.rollPct, C.DEFAULT_ROLL_PCT, function (v) { S.rollPct = v; save(); renderCalc(); }));
+  info.appendChild(pctPicker('Cut tap thread %', C.CUT_PCTS, S.cutPct, C.DEFAULT_CUT_PCT, function (v) { S.cutPct = v; save(); renderCalc(); }));
+  info.appendChild(pctPicker('Roll / form tap thread %', C.ROLL_PCTS, S.rollPct, C.DEFAULT_ROLL_PCT, function (v) { S.rollPct = v; save(); renderCalc(); }));
   info.appendChild(pairBlock(t, { cut: S.cutPct, roll: S.rollPct }));
   root.appendChild(info);
 
