@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rlbtoolsolutions.machinistref",
+      "sha256_cert_fingerprints": [
+        "A4:88:CB:24:A3:C7:27:A2:8B:50:86:1B:B4:2C:EA:0C:42:50:04:C4:FD:EE:8D:63:60:7E:AD:2C:04:29:A5:65"
+      ]
+    }
+  }
+]
